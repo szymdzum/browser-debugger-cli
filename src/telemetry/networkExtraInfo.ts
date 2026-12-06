@@ -61,13 +61,13 @@ function setResponseInfo(
 }
 
 /**
- * Whether a status is an HTTP redirect.
+ * Whether a status is an HTTP redirect (304 Not Modified is not one).
  *
  * @param status - HTTP status
- * @returns True for 3xx
+ * @returns True for 3xx other than 304
  */
 function isRedirect(status: number | undefined): boolean {
-  return status !== undefined && status >= 300 && status < 400;
+  return status !== undefined && status >= 300 && status < 400 && status !== 304;
 }
 
 /**
@@ -206,6 +206,7 @@ export class ExtraInfoTracker {
       });
     } else if (sameResponse(statusCode, request.status)) {
       setResponseInfo(request, headers, blocked);
+      if (statusCode !== undefined) request.status = statusCode;
     }
   }
 
@@ -234,6 +235,7 @@ export class ExtraInfoTracker {
     if (!pending?.responseHeaders) return;
     if (sameResponse(pending.responseStatus, request.status)) {
       setResponseInfo(request, pending.responseHeaders, pending.responseBlockedCookies);
+      if (pending.responseStatus !== undefined) request.status = pending.responseStatus;
     }
     this.clear(requestId, 'responseHeaders');
   }
