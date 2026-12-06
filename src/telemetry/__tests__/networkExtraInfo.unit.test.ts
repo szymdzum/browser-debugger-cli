@@ -68,6 +68,29 @@ void describe('ExtraInfoTracker', () => {
     assert.deepEqual(request.responseHeaders, SET_COOKIE);
   });
 
+  void it('takes the wire status from ExtraInfo (a 304 revalidation reported as 200)', () => {
+    const request = { ...makeRequest('r1'), status: 200 };
+    active.set('r1', request);
+    tracker.onResponseExtraInfo('r1', { etag: '"v1"' }, 304);
+    assert.equal(request.status, 304);
+  });
+
+  void it('takes the wire status of a 304 buffered before the response was recorded', () => {
+    tracker.onResponseExtraInfo('r1', { etag: '"v1"' }, 304);
+    const request = { ...makeRequest('r1'), status: 200 };
+    tracker.applyResponse('r1', request);
+    assert.equal(request.status, 304);
+    assert.deepEqual(request.responseHeaders, { etag: '"v1"' });
+  });
+
+  void it('does not put 304 headers on a redirect response', () => {
+    const request = { ...makeRequest('r1'), status: 302 };
+    active.set('r1', request);
+    tracker.onResponseExtraInfo('r1', { etag: '"v1"' }, 304);
+    assert.equal(request.responseHeaders, undefined);
+    assert.equal(request.status, 302);
+  });
+
   void it('reaches requests that already finished', () => {
     const request = { ...makeRequest('r1'), status: 200 };
     tracker.complete('r1', request);
