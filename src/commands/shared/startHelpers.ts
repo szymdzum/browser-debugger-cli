@@ -58,6 +58,7 @@ import { getErrorMessage } from '@/utils/errors.js';
 import { EXIT_CODES } from '@/utils/exitCodes.js';
 import { filterDefined } from '@/utils/objects.js';
 import { isProcessAlive } from '@/utils/process.js';
+import { displayChromeEndpoint } from '@/utils/url.js';
 
 const log = createLogger('bdg');
 
@@ -574,7 +575,9 @@ function describeStartFailure(
     // Absent existingSession.targetUrl signals launched-mode current — the
     // daemon omits it in that case to keep targetUrl URL-shaped for agents.
     const current = response.existingSession?.targetUrl ?? LAUNCHED_CHROME_DESCRIPTION;
-    const requested = options.chromeWsUrl ?? LAUNCHED_CHROME_DESCRIPTION;
+    const requested = options.chromeWsUrl
+      ? displayChromeEndpoint(options.chromeWsUrl)
+      : LAUNCHED_CHROME_DESCRIPTION;
     return {
       ok: false,
       error: response.message ?? 'Session target mismatch',

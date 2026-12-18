@@ -8,6 +8,7 @@
 import { LAUNCHED_CHROME_DESCRIPTION } from '@/errors/messages.js';
 import type { StartSessionRequest } from '@/ipc/index.js';
 import type { SessionMetadata } from '@/session/metadata.js';
+import { displayChromeEndpoint, isHostedBrowserUrl } from '@/utils/url.js';
 
 /**
  * Describes a mismatch between the caller's requested target and the
@@ -19,7 +20,7 @@ export interface TargetMismatch {
 }
 
 /**
- * Extract a normalized `host:port` string from a ws URL. Returns null when the
+ * Compare hosted browser URLs in full, standard DevTools URLs by host and port. Returns null when the
  * URL is malformed or has no hostname.
  *
  * Used to compare attach-mode endpoints since the user-supplied
@@ -32,6 +33,7 @@ function extractWsEndpoint(ws: string): string | null {
   try {
     const u = new URL(ws);
     if (!u.hostname) return null;
+    if (isHostedBrowserUrl(u)) return u.href;
     const port = u.port || (u.protocol === 'wss:' ? '443' : '80');
     return `${u.hostname}:${port}`;
   } catch {
@@ -66,8 +68,7 @@ function isAttachedMode(metadata: SessionMetadata | null): boolean {
  * - Both launched → no mismatch (idempotent re-attach to bdg's Chrome).
  * - Mode differs → mismatch (attaching to a different browser is not
  *   compatible with the live one).
- * - Both attached → compare `host:port` (path/page-id may differ
- *   harmlessly). Different endpoints → mismatch.
+ * - Hosted gateways can route different browsers through the same host and port.
  */
 export function detectTargetMismatch(
   request: Pick<StartSessionRequest, 'chromeWsUrl'>,
@@ -75,6 +76,8 @@ export function detectTargetMismatch(
 ): TargetMismatch | null {
   const requestedWs = request.chromeWsUrl;
   const currentWs = metadata?.webSocketDebuggerUrl;
+  const requested = requestedWs && displayChromeEndpoint(requestedWs);
+  const current = currentWs && displayChromeEndpoint(currentWs);
   const requestedIsAttach = Boolean(requestedWs);
   const currentIsAttach = isAttachedMode(metadata);
 
@@ -83,15 +86,15 @@ export function detectTargetMismatch(
   }
 
   if (requestedIsAttach && !currentIsAttach) {
-    return { current: LAUNCHED_CHROME_DESCRIPTION, requested: requestedWs };
+    return { current: LAUNCHED_CHROME_DESCRIPTION, requested };
   }
 
   if (!requestedIsAttach && currentIsAttach) {
-    return { current: currentWs, requested: LAUNCHED_CHROME_DESCRIPTION };
+    return { current, requested: LAUNCHED_CHROME_DESCRIPTION };
   }
 
   if (!requestedWs || !currentWs) {
-    return { current: currentWs, requested: requestedWs };
+    return { current, requested };
   }
 
   const requestedEndpoint = extractWsEndpoint(requestedWs);
@@ -99,5 +102,5 @@ export function detectTargetMismatch(
   if (requestedEndpoint && currentEndpoint && requestedEndpoint === currentEndpoint) {
     return null;
   }
-  return { current: currentWs, requested: requestedWs };
+  return { current, requested };
 }

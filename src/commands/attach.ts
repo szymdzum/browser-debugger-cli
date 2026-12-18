@@ -29,6 +29,7 @@ import { attachEndpointConflictError, attachWsUrlRequiredError } from '@/errors/
 import type { DialogAnswer } from '@/ipc/protocol/domTypes.js';
 import { formatTabList } from '@/ui/formatters/attach.js';
 import { EXIT_CODES } from '@/utils/exitCodes.js';
+import { displayChromeEndpoint } from '@/utils/url.js';
 
 /** Options of `bdg attach` */
 interface AttachOptions extends BaseOptions {
@@ -87,7 +88,7 @@ async function browserEndpoint(options: AttachOptions): Promise<BrowserEndpoint>
     );
     return { wsUrl, activePortFile: file };
   }
-  assertValidChromeWsUrl(chromeWsUrl);
+  assertValidChromeWsUrl(chromeWsUrl, 'attach');
   return { wsUrl: (await resolveChromeWsUrl(chromeWsUrl)) ?? chromeWsUrl };
 }
 
@@ -123,7 +124,7 @@ export function registerAttachCommand(program: Command): void {
     )
     .option(
       '--chrome-ws-url <url>',
-      'Chrome to attach to: debugging port, http://host:port or ws://…/devtools/browser/<id>'
+      'Chrome to attach to: debugging port, http://host:port, ws://…/devtools/browser/<id> or a hosted wss:// browser URL'
     )
     .option(
       '--user-data-dir <dir>',
@@ -156,7 +157,7 @@ export function registerAttachCommand(program: Command): void {
         return;
       }
       await startSessionViaDaemon(
-        endpoint.wsUrl,
+        displayChromeEndpoint(endpoint.wsUrl),
         {
           port: undefined,
           timeout,

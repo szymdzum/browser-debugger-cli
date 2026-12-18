@@ -62,6 +62,21 @@ void describe('detectTargetMismatch', () => {
     assert.equal(result, null, 'host:port match — page id differs harmlessly');
   });
 
+  void it('distinguishes hosted browsers on one origin without disclosing their routes', () => {
+    const ws = 'wss://gateway/private-a?token=one';
+    const current = metadata({ chromePid: 0, webSocketDebuggerUrl: ws });
+    assert.equal(detectTargetMismatch(baseRequest({ chromeWsUrl: ws }), current), null);
+    for (const chromeWsUrl of [
+      'wss://gateway/private-b?token=one',
+      'wss://gateway/private-a?token=two',
+      'wss://gateway/devtools/browser/abc',
+    ]) {
+      const mismatch = detectTargetMismatch(baseRequest({ chromeWsUrl }), current);
+      assert.ok(mismatch);
+      assert.doesNotMatch(JSON.stringify(mismatch), /private-|token=/);
+    }
+  });
+
   void it('flags mismatch when ws endpoints differ by host', () => {
     const result = detectTargetMismatch(
       baseRequest({ chromeWsUrl: 'ws://host-a:9222/devtools/browser/abc' }),

@@ -329,6 +329,20 @@ function portShapedValueError(value: string): ValidationResult | null {
 }
 
 /**
+ * Hosted browser gateways can put routing information and credentials in
+ * either the path or query. Reserve Chrome's own namespace for DevTools URLs.
+ */
+export function isHostedBrowserUrl(url: URL): boolean {
+  return url.protocol === 'wss:' && !/^\/devtools(?:\/|$)/.test(url.pathname);
+}
+
+/** Keep private gateway routes out of status, startup and conflict diagnostics. */
+export function displayChromeEndpoint(value: string): string {
+  const url = URL.parse(value);
+  return url && isHostedBrowserUrl(url) ? url.origin : value;
+}
+
+/**
  * Validate a `--chrome-ws-url` value.
  *
  * Accepted: `ws://` and `wss://` DevTools URLs, or the HTTP endpoint they come
@@ -337,9 +351,13 @@ function portShapedValueError(value: string): ValidationResult | null {
  * instead of after a daemon round-trip.
  *
  * @param url - ws URL to validate
+ * @param mode - Only attach speaks directly to a browser without HTTP discovery
  * @returns Validation result with error/suggestion when invalid
  */
-export function validateChromeWsUrl(url: string): ValidationResult {
+export function validateChromeWsUrl(
+  url: string,
+  mode: 'start' | 'attach' = 'start'
+): ValidationResult {
   const trimmed = url.trim();
   if (!trimmed) {
     return invalid(
@@ -374,6 +392,11 @@ export function validateChromeWsUrl(url: string): ValidationResult {
       `--chrome-ws-url is missing a hostname: '${displayRejectedUrl(url)}'`,
       'Expected: the DevTools port (9222), host:port, or ws://host:port/devtools/browser/<uuid>'
     );
+  }
+
+  if (mode === 'attach' && isHostedBrowserUrl(parsed)) {
+    if (/^wss:\/\/[^/]/i.test(trimmed) && !trimmed.includes('#')) return valid();
+    return invalid('--chrome-ws-url requires a valid wss:// browser endpoint without a fragment');
   }
 
   if (!/^\/devtools\/(browser|page)\/[^/]+$/.test(parsed.pathname)) {

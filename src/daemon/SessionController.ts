@@ -21,6 +21,7 @@ import {
   LAUNCHED_CHROME_DESCRIPTION,
   cdpRequestRejectedError,
   commandTimeoutSuggestion,
+  hostedBrowserMismatch,
   sessionAlreadyRunningMessage,
   sessionEndedDuringCommandError,
   sessionUnavailableSuggestion,
@@ -672,7 +673,7 @@ export class SessionController {
             errorCode: IPCErrorCode.SESSION_ALREADY_RUNNING,
           };
     }
-    const metadata = this.session.metadata();
+    const metadata = this.session.metadata('comparison');
     const { targetUrl } = this.session.info();
     const existingSession = {
       pid: process.pid,
@@ -684,7 +685,10 @@ export class SessionController {
       const current =
         mismatch.current === LAUNCHED_CHROME_DESCRIPTION ? undefined : mismatch.current;
       return {
-        message: `Active session is attached to ${displayTypedUrl(String(mismatch.current))}, not ${displayTypedUrl(String(mismatch.requested))}`,
+        message:
+          current && current === mismatch.requested
+            ? hostedBrowserMismatch(current)
+            : `Active session is attached to ${displayTypedUrl(String(mismatch.current))}, not ${displayTypedUrl(String(mismatch.requested))}`,
         errorCode: IPCErrorCode.SESSION_TARGET_MISMATCH,
         existingSession: {
           ...existingSession,

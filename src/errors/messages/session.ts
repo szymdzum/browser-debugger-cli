@@ -114,6 +114,11 @@ export function alreadyRunningSuggestion(openUrl?: string): string {
  */
 export const LAUNCHED_CHROME_DESCRIPTION = 'launched Chrome (bdg-managed)';
 
+/** A hosted browser can share its displayed origin with a different one. */
+export function hostedBrowserMismatch(origin: string): string {
+  return `Active session uses a different browser endpoint at ${origin} (private path or query differs)`;
+}
+
 /**
  * Generate "session target mismatch" error message.
  *
@@ -134,8 +139,12 @@ export function sessionTargetMismatchError(
     '',
     'Error: Active session is attached to a different Chrome target',
     '',
-    `  Current:   ${currentTarget ?? '(unknown)'}`,
-    `  Requested: ${requestedTarget ?? '(unknown)'}`,
+    ...(currentTarget && currentTarget === requestedTarget
+      ? [hostedBrowserMismatch(currentTarget)]
+      : [
+          `  Current:   ${currentTarget ?? '(unknown)'}`,
+          `  Requested: ${requestedTarget ?? '(unknown)'}`,
+        ]),
     '',
     `Run '${sessionCommand('bdg stop')}' before attaching to a different target.`,
     ''

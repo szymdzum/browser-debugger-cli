@@ -78,6 +78,21 @@ void describe('start failure suggestions', () => {
     assert.match(suggestion, /--session/);
   });
 
+  void it('explains same-origin conflicts without displaying private browser routes', async () => {
+    const outcome = await failure(
+      {
+        type: 'start_session_response',
+        sessionId: 's',
+        status: 'error',
+        errorCode: IPCErrorCode.SESSION_TARGET_MISMATCH,
+        existingSession: { pid: 1, targetUrl: 'wss://gateway' },
+      },
+      { ...OPTIONS, chromeWsUrl: 'wss://gateway/private-route?token=fixture', attachTab: '0' }
+    );
+    assert.match(outcome.human ?? '', /path or query differs/);
+    assert.doesNotMatch(JSON.stringify(outcome), /private-route|token=fixture/);
+  });
+
   void it('says how to check the endpoint when the connection failed', async () => {
     const outcome = await failure({
       type: 'start_session_response',

@@ -65,7 +65,7 @@ import { EXIT_CODES } from '@/utils/exitCodes.js';
 import { filterDefined } from '@/utils/objects.js';
 import { isProcessAlive } from '@/utils/process.js';
 import { ResourceStack } from '@/utils/resourceStack.js';
-import { validateUrl } from '@/utils/url.js';
+import { displayChromeEndpoint, validateUrl } from '@/utils/url.js';
 
 const log = createLogger('session');
 
@@ -402,10 +402,12 @@ export class Session {
   /**
    * Metadata for status responses and session-conflict checks.
    *
+   * @param forUse - Only in-memory comparisons need the complete gateway URL.
    * @returns Session metadata
    */
-  metadata(): SessionStatusMetadata {
+  metadata(forUse: 'status' | 'comparison' = 'status'): SessionStatusMetadata {
     const target = this.store.targetInfo;
+    const ws = target?.webSocketDebuggerUrl;
     return {
       bdgPid: process.pid,
       chromePid: this.chrome?.pid ?? 0,
@@ -415,7 +417,7 @@ export class Session {
       ...filterDefined({
         autoStopAt: this.autoStopAt,
         targetId: target?.id,
-        webSocketDebuggerUrl: target?.webSocketDebuggerUrl,
+        webSocketDebuggerUrl: ws && forUse === 'status' ? displayChromeEndpoint(ws) : ws,
         attached: this.attachedTab || undefined,
         viewport: this.config.viewport,
         colorScheme: this.config.colorScheme,
