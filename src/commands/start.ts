@@ -702,8 +702,8 @@ function assertValidUrl(url: string): void {
   );
 }
 
-export function assertValidChromeWsUrl(url: string): void {
-  const result = validateChromeWsUrl(url);
+export function assertValidChromeWsUrl(url: string, mode: 'start' | 'attach' = 'start'): void {
+  const result = validateChromeWsUrl(url, mode);
   if (result.valid) return;
   throw new CommandError(
     result.error,

@@ -113,6 +113,22 @@ void describe('validateChromeWsUrl', () => {
     assert.equal(validateChromeWsUrl('ws://127.0.0.1:9222/devtools/page/ABC').valid, true);
   });
 
+  void it('accepts hosted browser routes only for explicit TLS attach', () => {
+    for (const value of ['wss://host/connection/browser?token=fixture', 'wss://host/?id=one']) {
+      assert.equal(validateChromeWsUrl(value, 'attach').valid, true);
+      assert.equal(validateChromeWsUrl(value).valid, false);
+    }
+    for (const value of [
+      'ws://host/connection/browser',
+      'wss:host/connection/browser',
+      'wss://host/devtools/page/',
+      'wss://host/devtools/browser',
+      'wss://host/connection#fragment',
+    ]) {
+      assert.equal(validateChromeWsUrl(value, 'attach').valid, false, value);
+    }
+  });
+
   void it('rejects ports out of range (#321)', () => {
     for (const value of ['99999', '0', '127.0.0.1:99999', 'localhost:0']) {
       const result = validateChromeWsUrl(value);
