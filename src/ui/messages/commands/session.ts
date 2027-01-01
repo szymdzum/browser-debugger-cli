@@ -15,6 +15,16 @@ import { sessionCommand } from '@/ui/messages/sessionCommand.js';
 import { pageCrashedNote } from './shared.js';
 
 /**
+ * Progress hint for a slow attach. Chrome may be waiting for approval.
+ *
+ * @param seconds - Chrome approval timeout in seconds
+ * @returns One line for stderr
+ */
+export function attachWaitMessage(seconds: number): string {
+  return `Waiting for Chrome. Check for a remote debugging prompt and click Allow to attach (up to ${seconds}s).`;
+}
+
+/**
  * Chrome closed by `bdg stop` (gracefully, so the profile is saved).
  *
  * @param pid - Chrome process ID

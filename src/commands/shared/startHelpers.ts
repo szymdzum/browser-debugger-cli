@@ -6,6 +6,7 @@
  */
 
 import { timeoutError } from '@/commands/shared/CommandRunner.js';
+import { withAttachWaitHint } from '@/commands/shared/attachWait.js';
 import {
   type InterruptSignal,
   abortOnInterrupt,
@@ -438,7 +439,7 @@ async function sendStart(
 ): Promise<StartOutcome> {
   try {
     log.debug('Connecting to daemon...');
-    const response = await send(
+    const pending = send(
       url,
       filterDefined({
         port: options.port,
@@ -459,6 +460,9 @@ async function sendStart(
       }),
       interrupt
     );
+    const response = await (options.attachTab === undefined
+      ? pending
+      : withAttachWaitHint(pending, options));
     if (response.status === 'error') {
       return { ...describeStartFailure(response, options, url), daemonExiting: true };
     }

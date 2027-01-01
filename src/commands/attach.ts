@@ -10,6 +10,7 @@
 import type { Command } from 'commander';
 
 import { runCommand } from '@/commands/shared/CommandRunner.js';
+import { withAttachWaitHint } from '@/commands/shared/attachWait.js';
 import { jsonOption } from '@/commands/shared/commonOptions.js';
 import { handleValidationError } from '@/commands/shared/handleValidationError.js';
 import type { BaseOptions } from '@/commands/shared/optionTypes.js';
@@ -95,10 +96,14 @@ async function browserEndpoint(options: AttachOptions): Promise<BrowserEndpoint>
  * The page tabs of the browser, over one connection closed right after.
  *
  * @param endpoint - The browser
+ * @param options - Output mode of the command
  * @returns The tabs
  */
-async function readTabs({ wsUrl, activePortFile }: BrowserEndpoint): Promise<PageTab[]> {
-  const cdp = await connectToBrowser(wsUrl, { activePortFile });
+async function readTabs(
+  { wsUrl, activePortFile }: BrowserEndpoint,
+  options: AttachOptions
+): Promise<PageTab[]> {
+  const cdp = await withAttachWaitHint(connectToBrowser(wsUrl, { activePortFile }), options);
   try {
     return await listPageTabs(cdp);
   } finally {
@@ -149,7 +154,7 @@ export function registerAttachCommand(program: Command): void {
       }
       if (tab === undefined) {
         await runCommand<AttachOptions, { tabs: PageTab[] }>(
-          async () => ({ success: true, data: { tabs: await readTabs(endpoint) } }),
+          async () => ({ success: true, data: { tabs: await readTabs(endpoint, options) } }),
           options,
           ({ tabs }) => formatTabList(tabs)
         );
